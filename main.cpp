@@ -1,126 +1,121 @@
 #include <iostream>
-#include <thread>
+#include <format>
 #include <latch>
 #include <syncstream>
-#include <format>
+#include <thread>
 
-std::latch a_done(3);
-std::latch b_done(2);
-std::latch c_done(3);
-std::latch d_done(2);
-std::latch e_done(2);
-std::latch f_done(2);
-std::latch g_done(1);
-std::latch h_done(2);
-std::latch i_done(2);
+std::latch latch_a(3);
+std::latch latch_b(2);
+std::latch latch_c(3);
+std::latch latch_d(2);
+std::latch latch_e(2);
+std::latch latch_f(2);
+std::latch latch_g(1);
+std::latch latch_h(2);
+std::latch latch_i(2);
 
-void f(char name, int number) {
-    std::osyncstream(std::cout) << std::format("З набору {} виконано дію {}.\n", name, number);
+void f(char set_name, int action_num) {
+    std::osyncstream(std::cout) << std::format("З набору {} виконано дію {}.\n", set_name, action_num);
 }
 
-void run(char name, int from, int to) {
-    for (int i = from; i <= to; ++i) 
-    f(name, i);
+void run(char set, int start, int end) {
+    for (int idx = start; idx <= end; ++idx) {
+        f(set, idx);
+    }
 }
 
-void worker1() {
+void thread_func_1() {
     run('a', 1, 2);
-    a_done.arrive_and_wait();
+    latch_a.arrive_and_wait();
     
     run('c', 1, 4);
-    c_done.arrive_and_wait();
+    latch_c.arrive_and_wait();
     
     run('g', 1, 4);
-    g_done.count_down();
-    
-    g_done.wait();
-    h_done.wait();
-    i_done.wait();
+    latch_g.count_down();
+    latch_g.wait();
+    latch_h.wait();
+    latch_i.wait();
     
     run('j', 1, 2);
 }
 
-void worker2() {
+void thread_func_2() {
     run('a', 3, 4);
-    a_done.arrive_and_wait();
+    latch_a.arrive_and_wait();
     
     run('c', 5, 6);
-    c_done.arrive_and_wait();
+    latch_c.arrive_and_wait();
     
     run('d', 1, 3);
-    d_done.arrive_and_wait();
-    
-    e_done.wait();
+    latch_d.arrive_and_wait();
+    latch_e.wait();
     
     run('h', 1, 3);
-    h_done.arrive_and_wait();
-    
-    g_done.wait();
-    i_done.wait();
+    latch_h.arrive_and_wait();
+    latch_g.wait();
+    latch_i.wait();
     
     run('j', 3, 5);
 }
 
-void worker3() {
+void thread_func_3() {
     run('a', 5, 6);
-    a_done.arrive_and_wait();
+    latch_a.arrive_and_wait();
     
     run('c', 7, 8);
-    c_done.arrive_and_wait();
+    latch_c.arrive_and_wait();
     
     run('d', 4, 5);
-    d_done.arrive_and_wait();
-    
-    e_done.wait();
+    latch_d.arrive_and_wait();
+    latch_e.wait();
     
     run('h', 4, 5);
-    h_done.arrive_and_wait();
-    
-    g_done.wait();
-    i_done.wait();
+    latch_h.arrive_and_wait();
+    latch_g.wait();
+    latch_i.wait();
     
     run('j', 6, 8);
 }
 
-void worker4() {
+void thread_func_4() {
     run('b', 1, 3);
-    b_done.arrive_and_wait();
+    latch_b.arrive_and_wait();
     
     run('e', 1, 5);
-    e_done.arrive_and_wait();
+    latch_e.arrive_and_wait();
     
     run('f', 1, 4);
-    f_done.arrive_and_wait();
+    latch_f.arrive_and_wait();
     
     run('i', 1, 2);
-    i_done.arrive_and_wait();
+    latch_i.arrive_and_wait();
 }
 
-void worker5() {
+void thread_func_5() {
     run('b', 4, 5);
-    b_done.arrive_and_wait();
+    latch_b.arrive_and_wait();
     
     run('e', 6, 8);
-    e_done.arrive_and_wait();
+    latch_e.arrive_and_wait();
     
     run('f', 5, 9);
-    f_done.arrive_and_wait();
+    latch_f.arrive_and_wait();
     
     run('i', 3, 6);
-    i_done.arrive_and_wait();
+    latch_i.arrive_and_wait();
 }
 
 int main() {
     std::osyncstream(std::cout) << "Обчислення розпочато.\n";
     {
-    std::jthread t1(worker1);
-    std::jthread t2(worker2);
-    std::jthread t3(worker3);
-    std::jthread t4(worker4);
-    std::jthread t5(worker5);
+    std::jthread thread1(thread_func_1);
+    std::jthread thread2(thread_func_2);
+    std::jthread thread3(thread_func_3);
+    std::jthread thread4(thread_func_4);
+    std::jthread thread5(thread_func_5);
     }
 
     std::osyncstream(std::cout) << "Обчислення завершено.\n";
-
     return 0;
 }
